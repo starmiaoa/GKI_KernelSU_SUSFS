@@ -653,8 +653,8 @@ jobs:
             VERSION_FORMAT="assignment"
             VERSION_TOKEN='$(VERSION_TAG)'
           else
-            echo "::error::无法识别 $KBUILD_FILE 的 SukiSU 版本字符串格式"
-            exit 1
+            echo "::warning::无法识别 $KBUILD_FILE 的 SukiSU 版本字符串格式，保留上游默认版本标识"
+            exit 0
           fi
 
           GIT_HASH=$(git rev-parse --short=8 HEAD)
