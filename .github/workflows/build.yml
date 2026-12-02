@@ -1214,6 +1214,25 @@ jobs:
             echo "::warning::lz4k_oplus.patch 应用失败，可能已应用或上下文不匹配"
           fi
 
+      - name: 修复小米澎湃OS4 EROFS lz4asm 原地解压损坏 (WildKernels#302)
+        if: inputs.kernel_version == '6.6'
+        working-directory: ${{ env.KERNEL_ROOT }}/common
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("fs/erofs/decompressor.c")
+          assert p.exists(), "fs/erofs/decompressor.c not found"
+          txt = p.read_text(encoding="utf-8")
+          target = "\ttrace_android_vh_lz4_decompress_bypass("
+          assert target in txt, "trace_android_vh_lz4_decompress_bypass call not found"
+          patched = txt.replace(target, "\tif (0) /* skip vendor lz4asm inplace mismatch on HyperOS 4 */\n\ttrace_android_vh_lz4_decompress_bypass(", 1)
+          p.write_text(patched, encoding="utf-8")
+          print("Patched fs/erofs/decompressor.c successfully:")
+          for i, l in enumerate(patched.splitlines(), 1):
+              if "lz4_decompress_bypass" in l or "HyperOS 4" in l:
+                  print(f"  {i}: {l}")
+          PY
+
       - name: 修复 6.6 WiFi/蓝牙兼容性（三星 + 小米）
         if: inputs.kernel_version == '6.6'
         working-directory: ${{ env.KERNEL_ROOT }}/common
